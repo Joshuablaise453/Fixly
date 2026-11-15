@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Fixly" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Fixly" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Instant Splash Background to prevent white flash on app startup -->
+        <item name="android:windowBackground">@drawable/splash_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">@color/primary_green</item>
+        <item name="android:navigationBarColor">@color/primary_green</item>
+    </style>
 </resources>

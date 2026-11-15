@@ -1,7 +1,14 @@
 package com.electrohub.fixly.features.provider_dashboard
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,22 +24,30 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.electrohub.fixly.R
 import com.electrohub.fixly.core.ui.components.FaIcon
 import com.electrohub.fixly.core.ui.components.FaIcons
-import com.electrohub.fixly.core.ui.components.FixlyCard
 import com.electrohub.fixly.core.ui.components.StatusChip
 import com.electrohub.fixly.core.ui.components.VerifiedBadge
+import com.electrohub.fixly.core.ui.components.bouncyClickable
 import com.electrohub.fixly.data.repository.MockDataRepository
+import com.electrohub.fixly.ui.theme.BorderColor
 import com.electrohub.fixly.ui.theme.DarkTeal
 import com.electrohub.fixly.ui.theme.FixlyWhite
 import com.electrohub.fixly.ui.theme.MainBackground
@@ -48,112 +63,219 @@ fun ProviderDashboardScreen(
 ) {
     val provider = remember { MockDataRepository.providers.first() }
 
+    val infiniteTransition = rememberInfiniteTransition(label = "dashGlow")
+    val glowAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.8f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "dashAlpha"
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MainBackground)
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFFE5F5EF),
+                        MainBackground,
+                        Color(0xFFEEF7F3)
+                    )
+                )
+            )
             .padding(top = 16.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        Text(
-            text = "Provider Dashboard",
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            color = PrimaryText,
-            modifier = Modifier.padding(horizontal = 20.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Provider Header Card
-        FixlyCard(
-            modifier = Modifier.padding(horizontal = 20.dp),
-            backgroundColor = DarkTeal
+        // Title Row with Fixly Logo
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(FixlyWhite),
-                    contentAlignment = Alignment.Center
-                ) {
-                    FaIcon(
-                        icon = FaIcons.Wrench,
-                        contentDescription = null,
-                        modifier = Modifier.size(28.dp),
-                        tint = PrimaryGreen
-                    )
-                }
+            Column {
+                Text(
+                    text = "Provider Dashboard",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = PrimaryText,
+                    letterSpacing = (-0.5).sp
+                )
+                Text(
+                    text = "Overview & Incoming Bookings",
+                    fontSize = 12.sp,
+                    color = SecondaryText
+                )
+            }
 
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = provider.name,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = FixlyWhite
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        VerifiedBadge()
-                    }
-                    Text(
-                        text = provider.categoryName,
-                        fontSize = 13.sp,
-                        color = FixlyWhite.copy(alpha = 0.8f),
-                        modifier = Modifier.padding(top = 2.dp)
+            Surface(
+                modifier = Modifier.size(42.dp),
+                shape = CircleShape,
+                color = FixlyWhite,
+                shadowElevation = 4.dp,
+                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.3f))
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Image(
+                        painter = painterResource(id = R.drawable.fixly),
+                        contentDescription = "Fixly Logo",
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
                     )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
-        // Metric Cards (Today's Bookings & Earnings)
+        // Provider Header Card with Glowing Ambient Light
+        Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(90.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                PrimaryGreen.copy(alpha = glowAlpha * 0.4f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                color = DarkTeal,
+                shadowElevation = 8.dp,
+                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.4f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(DarkTeal, Color(0xFF0A4855))
+                            )
+                        )
+                        .padding(16.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(56.dp),
+                            shape = CircleShape,
+                            color = FixlyWhite,
+                            shadowElevation = 4.dp
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                FaIcon(
+                                    icon = FaIcons.Wrench,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(28.dp),
+                                    tint = PrimaryGreen
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(14.dp))
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = provider.name,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = FixlyWhite,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                VerifiedBadge()
+                            }
+                            Text(
+                                text = provider.categoryName,
+                                fontSize = 13.sp,
+                                color = FixlyWhite.copy(alpha = 0.85f),
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        // Glowing Metric Cards (Today's Bookings & Earnings)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            FixlyCard(
-                modifier = Modifier.weight(1f),
-                onClick = onNavigateToSchedule
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .bouncyClickable { onNavigateToSchedule() },
+                shape = RoundedCornerShape(18.dp),
+                color = FixlyWhite,
+                shadowElevation = 4.dp,
+                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.2f))
             ) {
-                Column {
+                Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = "Today's Bookings",
                         fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = SecondaryText
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "5",
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         color = PrimaryGreen
                     )
                 }
             }
 
-            FixlyCard(
-                modifier = Modifier.weight(1f),
-                onClick = onNavigateToEarnings
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .bouncyClickable { onNavigateToEarnings() },
+                shape = RoundedCornerShape(18.dp),
+                color = FixlyWhite,
+                shadowElevation = 4.dp,
+                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.2f))
             ) {
-                Column {
+                Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Earnings (This Week)",
+                        text = "Weekly Earnings",
                         fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = SecondaryText
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "UGX 780,000",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = PrimaryGreen
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = PrimaryGreen,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -161,7 +283,7 @@ fun ProviderDashboardScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Quick Actions Grid
+        // Quick Actions Grid with Glowing Icons
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -176,11 +298,11 @@ fun ProviderDashboardScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Recent Incoming Requests
+        // Recent Incoming Requests Section
         Text(
             text = "Recent Incoming Bookings",
             fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.ExtraBold,
             color = PrimaryText,
             modifier = Modifier.padding(horizontal = 20.dp)
         )
@@ -191,89 +313,107 @@ fun ProviderDashboardScreen(
             modifier = Modifier.padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            FixlyCard(onClick = { onNavigateToChat(provider.id) }) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "Leak Repair • John Mwangi",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = PrimaryText
-                        )
-                        Text(
-                            text = "Mon, 26 May 2025 • 10:00 AM",
-                            fontSize = 12.sp,
-                            color = SecondaryText,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                    }
-                    StatusChip(status = com.electrohub.fixly.core.ui.components.BookingStatus.Pending)
-                }
-            }
+            IncomingBookingCard(
+                serviceTitle = "Leak Repair",
+                customerName = "John Mwangi",
+                dateTime = "Mon, 26 May • 10:00 AM",
+                status = com.electrohub.fixly.core.ui.components.BookingStatus.Pending,
+                onClick = { onNavigateToChat(provider.id) }
+            )
 
-            FixlyCard(onClick = { onNavigateToChat(provider.id) }) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "Pipe Installation • Sarah K.",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = PrimaryText
-                        )
-                        Text(
-                            text = "Fri, 23 May 2025 • 03:00 PM",
-                            fontSize = 12.sp,
-                            color = SecondaryText,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                    }
-                    StatusChip(status = com.electrohub.fixly.core.ui.components.BookingStatus.Confirmed)
-                }
-            }
+            IncomingBookingCard(
+                serviceTitle = "Pipe Installation",
+                customerName = "Sarah K.",
+                dateTime = "Fri, 23 May • 03:00 PM",
+                status = com.electrohub.fixly.core.ui.components.BookingStatus.Confirmed,
+                onClick = { onNavigateToChat(provider.id) }
+            )
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(28.dp))
     }
 }
 
 @Composable
-fun ProviderQuickAction(
+private fun ProviderQuickAction(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     onClick: () -> Unit
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable { onClick() }
+        modifier = Modifier.bouncyClickable { onClick() }
     ) {
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFFEBF2F0)),
-            contentAlignment = Alignment.Center
+        Surface(
+            modifier = Modifier.size(52.dp),
+            shape = RoundedCornerShape(14.dp),
+            color = FixlyWhite,
+            shadowElevation = 3.dp,
+            border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.2f))
         ) {
-            FaIcon(
-                icon = icon,
-                contentDescription = label,
-                modifier = Modifier.size(22.dp),
-                tint = PrimaryGreen
-            )
+            Box(contentAlignment = Alignment.Center) {
+                FaIcon(
+                    icon = icon,
+                    contentDescription = label,
+                    modifier = Modifier.size(24.dp),
+                    tint = PrimaryGreen
+                )
+            }
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = label,
             fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.SemiBold,
             color = PrimaryText
         )
+    }
+}
+
+@Composable
+private fun IncomingBookingCard(
+    serviceTitle: String,
+    customerName: String,
+    dateTime: String,
+    status: com.electrohub.fixly.core.ui.components.BookingStatus,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .bouncyClickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = FixlyWhite,
+        shadowElevation = 3.dp,
+        border = BorderStroke(1.dp, BorderColor)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "$serviceTitle • $customerName",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PrimaryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = dateTime,
+                    fontSize = 12.sp,
+                    color = SecondaryText,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            StatusChip(status = status)
+        }
     }
 }

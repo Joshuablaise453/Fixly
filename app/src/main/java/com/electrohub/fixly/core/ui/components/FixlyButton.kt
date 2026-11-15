@@ -1,7 +1,10 @@
 package com.electrohub.fixly.core.ui.components
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,11 +19,19 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.electrohub.fixly.ui.theme.BorderColor
@@ -34,6 +45,45 @@ enum class FixlyButtonVariant {
     Outline
 }
 
+/**
+ * Custom modifier adding a tactile spring bounce on press.
+ */
+@Composable
+fun Modifier.bouncyClickable(
+    enabled: Boolean = true,
+    onClick: () -> Unit
+): Modifier {
+    var isPressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.93f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "bouncyScale"
+    )
+
+    return this
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .pointerInput(enabled) {
+            detectTapGestures(
+                onPress = {
+                    if (enabled) {
+                        isPressed = true
+                        tryAwaitRelease()
+                        isPressed = false
+                    }
+                },
+                onTap = {
+                    if (enabled) onClick()
+                }
+            )
+        }
+}
+
 @Composable
 fun FixlyButton(
     text: String,
@@ -42,7 +92,9 @@ fun FixlyButton(
     variant: FixlyButtonVariant = FixlyButtonVariant.Primary,
     enabled: Boolean = true,
     isLoading: Boolean = false,
-    icon: ImageVector? = null
+    icon: ImageVector? = null,
+    height: Dp = 52.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
 ) {
     val shape = RoundedCornerShape(12.dp)
 
@@ -63,14 +115,14 @@ fun FixlyButton(
             onClick = onClick,
             modifier = modifier
                 .fillMaxWidth()
-                .height(52.dp),
+                .height(height),
             enabled = enabled && !isLoading,
             shape = shape,
             border = BorderStroke(1.5.dp, if (enabled) PrimaryGreen else BorderColor),
             colors = ButtonDefaults.outlinedButtonColors(
                 contentColor = contentColor
             ),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+            contentPadding = contentPadding
         ) {
             ButtonContent(text, icon, isLoading, contentColor)
         }
@@ -79,7 +131,7 @@ fun FixlyButton(
             onClick = onClick,
             modifier = modifier
                 .fillMaxWidth()
-                .height(52.dp),
+                .height(height),
             enabled = enabled && !isLoading,
             shape = shape,
             colors = ButtonDefaults.buttonColors(
@@ -88,7 +140,7 @@ fun FixlyButton(
                 disabledContainerColor = containerColor.copy(alpha = 0.5f),
                 disabledContentColor = FixlyWhite.copy(alpha = 0.7f)
             ),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+            contentPadding = contentPadding
         ) {
             ButtonContent(text, icon, isLoading, contentColor)
         }
@@ -104,7 +156,7 @@ private fun ButtonContent(
 ) {
     if (isLoading) {
         CircularProgressIndicator(
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(22.dp),
             color = contentColor,
             strokeWidth = 2.5.dp
         )
@@ -119,13 +171,16 @@ private fun ButtonContent(
                     modifier = Modifier.size(18.dp),
                     tint = contentColor
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
             }
             Text(
                 text = text,
-                fontSize = 16.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = contentColor
+                color = contentColor,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip
             )
         }
     }

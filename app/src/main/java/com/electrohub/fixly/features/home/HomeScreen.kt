@@ -1,7 +1,13 @@
 package com.electrohub.fixly.features.home
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,8 +36,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.electrohub.fixly.core.ui.components.FaIcon
@@ -40,8 +50,10 @@ import com.electrohub.fixly.core.ui.components.FixlyCard
 import com.electrohub.fixly.core.ui.components.FixlyTextField
 import com.electrohub.fixly.core.ui.components.RatingBadge
 import com.electrohub.fixly.core.ui.components.VerifiedBadge
+import com.electrohub.fixly.core.ui.components.bouncyClickable
 import com.electrohub.fixly.data.model.ServiceProvider
 import com.electrohub.fixly.data.repository.MockDataRepository
+import com.electrohub.fixly.ui.theme.BorderColor
 import com.electrohub.fixly.ui.theme.DarkTeal
 import com.electrohub.fixly.ui.theme.FixlyWhite
 import com.electrohub.fixly.ui.theme.MainBackground
@@ -60,10 +72,29 @@ fun HomeScreen(
     val categories = remember { MockDataRepository.categories }
     val topProviders = remember { MockDataRepository.providers }
 
+    val infiniteTransition = rememberInfiniteTransition(label = "homeGlow")
+    val heroGlowAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.4f,
+        targetValue = 0.85f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "heroGlow"
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MainBackground)
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFFEAF5F1),
+                        MainBackground,
+                        Color(0xFFF2F8F5)
+                    )
+                )
+            )
             .padding(top = 16.dp)
             .verticalScroll(rememberScrollState())
     ) {
@@ -77,98 +108,188 @@ fun HomeScreen(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.clickable { /* Change location */ }
+                modifier = Modifier.bouncyClickable { /* Location change */ }
             ) {
-                FaIcon(
-                    icon = FaIcons.MapMarker,
-                    contentDescription = "Location",
-                    modifier = Modifier.size(20.dp),
-                    tint = PrimaryGreen
-                )
-                Spacer(modifier = Modifier.width(6.dp))
+                Surface(
+                    shape = CircleShape,
+                    color = PrimaryGreen.copy(alpha = 0.12f),
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        FaIcon(
+                            icon = FaIcons.MapMarker,
+                            contentDescription = "Location",
+                            modifier = Modifier.size(18.dp),
+                            tint = PrimaryGreen
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
                         text = "Kampala, Uganda",
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                         color = PrimaryText
+                    )
+                    Text(
+                        text = "Current location",
+                        fontSize = 11.sp,
+                        color = SecondaryText
                     )
                 }
                 Spacer(modifier = Modifier.width(4.dp))
                 FaIcon(
                     icon = FaIcons.ChevronRight,
                     contentDescription = "Select",
-                    modifier = Modifier.size(14.dp),
+                    modifier = Modifier.size(12.dp),
                     tint = SecondaryText
                 )
             }
 
-            // Bell Notifications Icon
-            Box(
+            // Bell Notifications Icon with Glow
+            Surface(
+                shape = CircleShape,
+                color = FixlyWhite,
+                shadowElevation = 4.dp,
+                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.2f)),
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(FixlyWhite)
-                    .clickable { onNavigateToNotifications() },
-                contentAlignment = Alignment.Center
+                    .size(42.dp)
+                    .bouncyClickable { onNavigateToNotifications() }
             ) {
-                FaIcon(
-                    icon = FaIcons.Bell,
-                    contentDescription = "Notifications",
-                    modifier = Modifier.size(20.dp),
-                    tint = DarkTeal
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    FaIcon(
+                        icon = FaIcons.Bell,
+                        contentDescription = "Notifications",
+                        modifier = Modifier.size(20.dp),
+                        tint = DarkTeal
+                    )
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
-        // Hero Banner Card
-        FixlyCard(
-            modifier = Modifier.padding(horizontal = 20.dp),
-            backgroundColor = DarkTeal
+        // Glowing Super Modern Hero Banner Card
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Need a service?",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = FixlyWhite
-                    )
-                    Text(
-                        text = "Find certified & trusted professionals near you.",
-                        fontSize = 13.sp,
-                        color = FixlyWhite.copy(alpha = 0.85f),
-                        modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
-                    )
-                    Box(modifier = Modifier.width(120.dp)) {
-                        FixlyButton(
-                            text = "Book Now",
-                            onClick = { onNavigateToSearch() }
+            // Ambient Radial Green Glow Effect Behind Hero Card
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(140.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                PrimaryGreen.copy(alpha = heroGlowAlpha * 0.4f),
+                                Color.Transparent
+                            )
                         )
-                    }
-                }
+                    )
+            )
 
-                Spacer(modifier = Modifier.width(12.dp))
-
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = DarkTeal,
+                shadowElevation = 10.dp,
+                border = BorderStroke(1.dp, Brush.horizontalGradient(listOf(PrimaryGreen, PrimaryGreen.copy(alpha = 0.3f))))
+            ) {
                 Box(
                     modifier = Modifier
-                        .size(72.dp)
-                        .clip(CircleShape)
-                        .background(PrimaryGreen),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    DarkTeal,
+                                    Color(0xFF0C4E5C)
+                                )
+                            )
+                        )
+                        .padding(20.dp)
                 ) {
-                    FaIcon(
-                        icon = FaIcons.Wrench,
-                        contentDescription = null,
-                        modifier = Modifier.size(36.dp),
-                        tint = FixlyWhite
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = PrimaryGreen.copy(alpha = 0.25f),
+                                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.5f))
+                            ) {
+                                Text(
+                                    text = "⚡ FAST & RELIABLE",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = FixlyWhite,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Text(
+                                text = "Need a Service?",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = FixlyWhite
+                            )
+
+                            Text(
+                                text = "Certified & background-checked experts near you.",
+                                fontSize = 12.sp,
+                                color = FixlyWhite.copy(alpha = 0.85f),
+                                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .width(130.dp)
+                                    .bouncyClickable { onNavigateToSearch() }
+                            ) {
+                                FixlyButton(
+                                    text = "Book Now",
+                                    height = 42.dp,
+                                    onClick = { onNavigateToSearch() }
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(12.dp))
+
+                        // Icon Container with Outer Glowing Ring
+                        Box(
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(76.dp)
+                                    .clip(CircleShape)
+                                    .background(PrimaryGreen.copy(alpha = 0.3f))
+                            )
+                            Surface(
+                                modifier = Modifier.size(64.dp),
+                                shape = CircleShape,
+                                color = PrimaryGreen,
+                                shadowElevation = 6.dp
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    FaIcon(
+                                        icon = FaIcons.Wrench,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(32.dp),
+                                        tint = FixlyWhite
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -184,7 +305,7 @@ fun HomeScreen(
                     if (it.isNotBlank()) onNavigateToSearch()
                 },
                 label = "",
-                placeholder = "Search for a service (e.g. plumber)",
+                placeholder = "Search plumbers, electricians, mechanics...",
                 leadingIcon = FaIcons.Search
             )
         }
@@ -195,7 +316,7 @@ fun HomeScreen(
         Text(
             text = "Categories",
             fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.ExtraBold,
             color = PrimaryText,
             modifier = Modifier.padding(horizontal = 20.dp)
         )
@@ -210,29 +331,33 @@ fun HomeScreen(
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
-                        .clickable { onNavigateToCategory(category.id) }
+                        .bouncyClickable { onNavigateToCategory(category.id) }
                         .padding(4.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(FixlyWhite),
-                        contentAlignment = Alignment.Center
+                    Surface(
+                        modifier = Modifier.size(60.dp),
+                        shape = CircleShape,
+                        color = FixlyWhite,
+                        shadowElevation = 4.dp,
+                        border = BorderStroke(1.5.dp, PrimaryGreen.copy(alpha = 0.2f))
                     ) {
-                        FaIcon(
-                            icon = category.icon,
-                            contentDescription = category.name,
-                            modifier = Modifier.size(24.dp),
-                            tint = PrimaryGreen
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            FaIcon(
+                                icon = category.icon,
+                                contentDescription = category.name,
+                                modifier = Modifier.size(26.dp),
+                                tint = PrimaryGreen
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = category.name,
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = PrimaryText
+                        fontWeight = FontWeight.SemiBold,
+                        color = PrimaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -251,15 +376,15 @@ fun HomeScreen(
             Text(
                 text = "Top Rated Providers",
                 fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 color = PrimaryText
             )
             Text(
                 text = "See All >",
                 fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 color = PrimaryGreen,
-                modifier = Modifier.clickable { onNavigateToSearch() }
+                modifier = Modifier.bouncyClickable { onNavigateToSearch() }
             )
         }
 
@@ -277,47 +402,69 @@ fun HomeScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(28.dp))
     }
 }
 
+/**
+ * Modern, Responsive Provider Card component.
+ * Guaranteed to NEVER wrap badge into a vertical string or truncate "Book" to "Boo" on narrow resolutions.
+ */
 @Composable
 fun ProviderItemCard(
     provider: ServiceProvider,
     onClick: () -> Unit
 ) {
-    FixlyCard(onClick = onClick) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .bouncyClickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        color = FixlyWhite,
+        shadowElevation = 3.dp,
+        border = BorderStroke(1.dp, BorderColor)
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFFEBF2F0)),
-                contentAlignment = Alignment.Center
+            // User Avatar Box
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFFEBF5F1),
+                modifier = Modifier.size(56.dp)
             ) {
-                FaIcon(
-                    icon = FaIcons.User,
-                    contentDescription = null,
-                    modifier = Modifier.size(32.dp),
-                    tint = DarkTeal
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    FaIcon(
+                        icon = FaIcons.User,
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp),
+                        tint = DarkTeal
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(12.dp))
 
+            // Information Center Section
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Text(
                         text = provider.name,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = PrimaryText
+                        color = PrimaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
+
                     if (provider.isVerified) {
-                        Spacer(modifier = Modifier.width(6.dp))
                         VerifiedBadge()
                     }
                 }
@@ -330,18 +477,36 @@ fun ProviderItemCard(
 
                 Text(
                     text = "From UGX ${provider.startingPriceUGX} • ${provider.distanceKm} km",
-                    fontSize = 13.sp,
-                    color = SecondaryText
+                    fontSize = 12.sp,
+                    color = SecondaryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(10.dp))
 
-            Box(modifier = Modifier.width(72.dp)) {
-                FixlyButton(
-                    text = "Book",
-                    onClick = onClick
-                )
+            // Action Button - Auto-adjusts padding & width dynamically
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = PrimaryGreen,
+                shadowElevation = 2.dp,
+                modifier = Modifier.height(38.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "Book",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = FixlyWhite,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
         }
     }

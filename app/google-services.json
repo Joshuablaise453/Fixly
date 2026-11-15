@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "123456789012",
-    "project_id": "fixly-app",
-    "storage_bucket": "fixly-app.appspot.com"
+    "project_number": "964982352262",
+    "project_id": "fixly-1",
+    "storage_bucket": "fixly-1.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:123456789012:android:abcdef1234567890",
+        "mobilesdk_app_id": "1:964982352262:android:c17cd6a86e7f9b95802407",
         "android_client_info": {
           "package_name": "com.electrohub.fixly"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDummyKeyForFixlyBuildValidation"
+          "current_key": "AIzaSyBbiM3ul45QDCM80ACbhEbiT4cOw-a9tEA"
         }
       ],
       "services": {

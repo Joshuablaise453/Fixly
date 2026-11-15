@@ -1,7 +1,7 @@
 package com.electrohub.fixly.features.search
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,15 +28,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.electrohub.fixly.core.ui.components.FaIcon
 import com.electrohub.fixly.core.ui.components.FaIcons
 import com.electrohub.fixly.core.ui.components.FixlyTextField
+import com.electrohub.fixly.core.ui.components.bouncyClickable
 import com.electrohub.fixly.data.repository.MockDataRepository
 import com.electrohub.fixly.features.home.ProviderItemCard
+import com.electrohub.fixly.ui.theme.BorderColor
 import com.electrohub.fixly.ui.theme.DarkTeal
 import com.electrohub.fixly.ui.theme.FixlyWhite
 import com.electrohub.fixly.ui.theme.MainBackground
@@ -72,7 +76,15 @@ fun SearchServicesScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MainBackground)
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFFE8F5F0),
+                        MainBackground,
+                        Color(0xFFEFF7F4)
+                    )
+                )
+            )
     ) {
         // Top Header
         Row(
@@ -81,29 +93,33 @@ fun SearchServicesScreen(
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
+            Surface(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(CircleShape)
-                    .background(FixlyWhite)
-                    .clickable { onBackClick() },
-                contentAlignment = Alignment.Center
+                    .bouncyClickable { onBackClick() },
+                shape = CircleShape,
+                color = FixlyWhite,
+                shadowElevation = 4.dp,
+                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.2f))
             ) {
-                FaIcon(
-                    icon = FaIcons.ArrowLeft,
-                    contentDescription = "Back",
-                    modifier = Modifier.size(20.dp),
-                    tint = DarkTeal
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    FaIcon(
+                        icon = FaIcons.ArrowLeft,
+                        contentDescription = "Back",
+                        modifier = Modifier.size(20.dp),
+                        tint = DarkTeal
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(14.dp))
 
             Text(
                 text = "Discover Services",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = PrimaryText
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = PrimaryText,
+                letterSpacing = (-0.5).sp
             )
         }
 
@@ -127,19 +143,24 @@ fun SearchServicesScreen(
         ) {
             items(allCategories) { cat ->
                 val isSelected = cat.id == selectedCategoryId
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(if (isSelected) PrimaryGreen else FixlyWhite)
-                        .clickable { selectedCategoryId = cat.id }
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                Surface(
+                    modifier = Modifier.bouncyClickable { selectedCategoryId = cat.id },
+                    shape = RoundedCornerShape(20.dp),
+                    color = if (isSelected) PrimaryGreen else FixlyWhite,
+                    shadowElevation = if (isSelected) 6.dp else 2.dp,
+                    border = BorderStroke(1.dp, if (isSelected) PrimaryGreen else BorderColor)
                 ) {
-                    Text(
-                        text = cat.name,
-                        fontSize = 13.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) FixlyWhite else PrimaryText
-                    )
+                    Box(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = cat.name,
+                            fontSize = 13.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) FixlyWhite else PrimaryText
+                        )
+                    }
                 }
             }
         }

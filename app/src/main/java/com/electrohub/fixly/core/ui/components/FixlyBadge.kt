@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.electrohub.fixly.ui.theme.ConfirmedStatusBg
@@ -37,15 +38,18 @@ fun VerifiedBadge(
         FaIcon(
             icon = FaIcons.ShieldCheck,
             contentDescription = "Verified",
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier.size(13.dp),
             tint = SuccessGreen
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = text,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = SuccessGreen
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = SuccessGreen,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip
         )
     }
 }
@@ -67,6 +71,8 @@ fun StatusChip(
         fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
         color = status.textColor,
+        maxLines = 1,
+        softWrap = false,
         modifier = modifier
             .background(status.bgColor, RoundedCornerShape(12.dp))
             .padding(horizontal = 10.dp, vertical = 4.dp)
@@ -86,20 +92,22 @@ fun RatingBadge(
         FaIcon(
             icon = FaIcons.Star,
             contentDescription = "Rating",
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(14.dp),
             tint = Color(0xFFFFB800)
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = String.format(Locale.US, "%.1f", rating),
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF12313B)
+            color = Color(0xFF12313B),
+            maxLines = 1
         )
         Text(
-            text = " ($reviewCount reviews)",
+            text = " ($reviewCount)",
             fontSize = 12.sp,
-            color = Color(0xFF647780)
+            color = Color(0xFF647780),
+            maxLines = 1
         )
     }
 }
