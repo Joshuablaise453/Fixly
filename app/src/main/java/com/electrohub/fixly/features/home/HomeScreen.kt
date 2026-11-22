@@ -511,3 +511,16 @@ fun ProviderItemCard(
         }
     }
 }
+
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true)
+@Composable
+fun HomeScreenPreview() {
+    com.electrohub.fixly.ui.theme.FixlyTheme {
+        HomeScreen(
+            onNavigateToSearch = {},
+            onNavigateToProviderDetails = {},
+            onNavigateToNotifications = {},
+            onNavigateToCategory = {}
+        )
+    }
+}

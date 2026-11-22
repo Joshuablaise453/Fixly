@@ -59,6 +59,11 @@ import com.electrohub.fixly.ui.theme.SecondaryText
 fun ProviderDashboardScreen(
     onNavigateToEarnings: () -> Unit,
     onNavigateToSchedule: () -> Unit,
+    onNavigateToServices: () -> Unit,
+    onNavigateToAvailability: () -> Unit,
+    onNavigateToPortfolio: () -> Unit,
+    onNavigateToTeam: () -> Unit,
+    onNavigateToProfileSetup: () -> Unit,
     onNavigateToChat: (String) -> Unit
 ) {
     val provider = remember { MockDataRepository.providers.first() }
@@ -284,16 +289,29 @@ fun ProviderDashboardScreen(
         Spacer(modifier = Modifier.height(20.dp))
 
         // Quick Actions Grid with Glowing Icons
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly
+        Column(
+            modifier = Modifier.padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ProviderQuickAction("Bookings", FaIcons.Bookings, onNavigateToSchedule)
-            ProviderQuickAction("Services", FaIcons.Wrench) { }
-            ProviderQuickAction("Earnings", FaIcons.Wallet, onNavigateToEarnings)
-            ProviderQuickAction("Reports", FaIcons.Dashboard) { }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                ProviderQuickAction("Bookings", FaIcons.Bookings, onNavigateToSchedule)
+                ProviderQuickAction("Services", FaIcons.Wrench, onNavigateToServices)
+                ProviderQuickAction("Schedule", FaIcons.Clock, onNavigateToAvailability)
+                ProviderQuickAction("Earnings", FaIcons.Wallet, onNavigateToEarnings)
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                ProviderQuickAction("Portfolio", FaIcons.Dashboard, onNavigateToPortfolio)
+                ProviderQuickAction("Team", FaIcons.User, onNavigateToTeam)
+                ProviderQuickAction("Verification", FaIcons.ShieldCheck, onNavigateToProfileSetup)
+                ProviderQuickAction("Reports", FaIcons.Dashboard) { }
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))

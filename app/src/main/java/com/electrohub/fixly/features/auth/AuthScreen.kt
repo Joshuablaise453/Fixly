@@ -228,7 +228,7 @@ fun AuthScreen(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(12.dp, shape = RoundedCornerShape(24.dp), spotColor = PrimaryGreen.copy(alpha = 0.15f)),
+                        .shadow(12.dp, shape = RoundedCornerShape(35.dp), spotColor = PrimaryGreen.copy(alpha = 0.15f)),
                     shape = RoundedCornerShape(24.dp),
                     color = FixlyWhite,
                     border = BorderStroke(1.dp, Brush.horizontalGradient(listOf(PrimaryGreen.copy(0.25f), BorderColor, PrimaryGreen.copy(0.15f))))

@@ -36,6 +36,8 @@ import com.electrohub.fixly.core.ui.components.FixlyCard
 import com.electrohub.fixly.core.ui.components.RatingBadge
 import com.electrohub.fixly.core.ui.components.VerifiedBadge
 import com.electrohub.fixly.data.repository.MockDataRepository
+import com.electrohub.fixly.ui.theme.ConfirmedStatusBg
+import com.electrohub.fixly.ui.theme.ConfirmedStatusText
 import com.electrohub.fixly.ui.theme.DarkTeal
 import com.electrohub.fixly.ui.theme.FixlyWhite
 import com.electrohub.fixly.ui.theme.MainBackground
@@ -54,7 +56,7 @@ fun ProviderDetailsScreen(
         MockDataRepository.providers.find { it.id == providerId } ?: MockDataRepository.providers.first()
     }
 
-    var selectedTab by remember { mutableIntStateOf(1) } // 0: About, 1: Services, 2: Reviews
+    var selectedTab by remember { mutableIntStateOf(1) } // 0: About, 1: Services & Prices, 2: Reviews
 
     Column(
         modifier = Modifier
@@ -138,7 +140,25 @@ fun ProviderDetailsScreen(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    RatingBadge(rating = provider.rating, reviewCount = provider.reviewCount)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        RatingBadge(rating = provider.rating, reviewCount = provider.reviewCount)
+
+                        Box(
+                            modifier = Modifier
+                                .background(ConfirmedStatusBg, RoundedCornerShape(12.dp))
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = provider.availability.displayName,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ConfirmedStatusText
+                            )
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(6.dp))
 
@@ -150,7 +170,7 @@ fun ProviderDetailsScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Action Buttons (Call, Message)
+                    // Action Buttons (Call, Chat)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -197,7 +217,7 @@ fun ProviderDetailsScreen(
                     ) {
                         Text(
                             text = title,
-                            fontSize = 13.sp,
+                            fontSize = 12.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = if (isSelected) FixlyWhite else SecondaryText
                         )
@@ -210,29 +230,76 @@ fun ProviderDetailsScreen(
             // Tab Content
             when (selectedTab) {
                 0 -> {
-                    // About
-                    FixlyCard {
-                        Column {
-                            Text(
-                                text = "About ${provider.name}",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = PrimaryText
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = provider.aboutText,
-                                fontSize = 14.sp,
-                                color = SecondaryText,
-                                lineHeight = 20.sp
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = "Phone: ${provider.phone}",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = PrimaryText
-                            )
+                    // About, Working Hours, & Coverage Areas
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        FixlyCard {
+                            Column {
+                                Text(
+                                    text = "About ${provider.name}",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = PrimaryText
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = provider.aboutText,
+                                    fontSize = 14.sp,
+                                    color = SecondaryText,
+                                    lineHeight = 20.sp
+                                )
+                            }
+                        }
+
+                        FixlyCard {
+                            Column {
+                                Text(
+                                    text = "Working Hours & Operating Days",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = PrimaryText
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    FaIcon(
+                                        icon = FaIcons.Clock,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                        tint = PrimaryGreen
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = provider.workingHours,
+                                        fontSize = 13.sp,
+                                        color = SecondaryText
+                                    )
+                                }
+                            }
+                        }
+
+                        FixlyCard {
+                            Column {
+                                Text(
+                                    text = "Service Coverage Suburbs in Kampala",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = PrimaryText
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    FaIcon(
+                                        icon = FaIcons.MapMarker,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                        tint = PrimaryGreen
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = provider.serviceArea,
+                                        fontSize = 13.sp,
+                                        color = SecondaryText
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -281,23 +348,53 @@ fun ProviderDetailsScreen(
                     }
                 }
                 2 -> {
-                    // Reviews
-                    FixlyCard {
-                        Column {
-                            Text(
-                                text = "Customer Reviews",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = PrimaryText
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            RatingBadge(rating = provider.rating, reviewCount = provider.reviewCount)
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = "\"Great experience! Very punctual, polite and fixed the leaking tap within 30 minutes in Kisementi.\"",
-                                fontSize = 13.sp,
-                                color = SecondaryText
-                            )
+                    // Customer Reviews List
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (provider.reviews.isEmpty()) {
+                            FixlyCard {
+                                Text(
+                                    text = "No customer reviews yet. Be the first to leave a review after your booking!",
+                                    fontSize = 13.sp,
+                                    color = SecondaryText
+                                )
+                            }
+                        } else {
+                            provider.reviews.forEach { review ->
+                                FixlyCard {
+                                    Column {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = review.customerName,
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = PrimaryText
+                                            )
+                                            Text(
+                                                text = review.date,
+                                                fontSize = 11.sp,
+                                                color = SecondaryText
+                                            )
+                                        }
+
+                                        Spacer(modifier = Modifier.height(4.dp))
+
+                                        RatingBadge(rating = review.rating, reviewCount = 1)
+
+                                        Spacer(modifier = Modifier.height(8.dp))
+
+                                        Text(
+                                            text = "\"${review.comment}\"",
+                                            fontSize = 13.sp,
+                                            color = SecondaryText,
+                                            lineHeight = 18.sp
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }

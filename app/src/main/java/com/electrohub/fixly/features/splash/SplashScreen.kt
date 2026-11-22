@@ -123,3 +123,11 @@ fun SplashScreen(
         }
     }
 }
+
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true)
+@Composable
+fun SplashScreenPreview() {
+    com.electrohub.fixly.ui.theme.FixlyTheme {
+        SplashScreen(onNavigateToOnboarding = {})
+    }
+}

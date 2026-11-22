@@ -56,9 +56,14 @@ fun VerifiedBadge(
 
 enum class BookingStatus(val label: String, val bgColor: Color, val textColor: Color) {
     Pending("Pending", PendingStatusBg, PendingStatusText),
+    QuotationSubmitted("Quotation Received", Color(0xFFE3F2FD), Color(0xFF1565C0)),
     Confirmed("Confirmed", ConfirmedStatusBg, ConfirmedStatusText),
+    Scheduled("Scheduled", Color(0xFFE8EAF6), Color(0xFF283593)),
+    InProgress("In Progress", Color(0xFFFFF3E0), Color(0xFFE65100)),
+    AwaitingConfirmation("Awaiting Customer", Color(0xFFEDE7F6), Color(0xFF512DA8)),
     Completed("Completed", ConfirmedStatusBg, SuccessGreen),
-    Cancelled("Cancelled", Color(0xFFFFEBEE), ErrorRed)
+    Cancelled("Cancelled", Color(0xFFFFEBEE), ErrorRed),
+    Disputed("Disputed", Color(0xFFFFEBEE), Color(0xFFC62828))
 }
 
 @Composable

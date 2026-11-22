@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -17,15 +16,24 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.electrohub.fixly.core.ui.components.FixlyBottomNavBar
 import com.electrohub.fixly.data.model.UserRole
+import com.electrohub.fixly.features.admin.VerificationReviewScreen
 import com.electrohub.fixly.features.auth.AuthScreen
 import com.electrohub.fixly.features.bookings.MyBookingsScreen
 import com.electrohub.fixly.features.bookings.RequestQuotationScreen
 import com.electrohub.fixly.features.home.HomeScreen
 import com.electrohub.fixly.features.messaging.ChatScreen
+import com.electrohub.fixly.features.messaging.ConversationsScreen
 import com.electrohub.fixly.features.notifications.NotificationsScreen
 import com.electrohub.fixly.features.onboarding.OnboardingScreen
+import com.electrohub.fixly.features.profile.EditProfileScreen
 import com.electrohub.fixly.features.profile.ProfileScreen
+import com.electrohub.fixly.features.provider_dashboard.AvailabilityScheduleScreen
+import com.electrohub.fixly.features.provider_dashboard.PortfolioManagementScreen
 import com.electrohub.fixly.features.provider_dashboard.ProviderDashboardScreen
+import com.electrohub.fixly.features.provider_dashboard.ProviderProfileSetupScreen
+import com.electrohub.fixly.features.provider_dashboard.ServiceManagementScreen
+import com.electrohub.fixly.features.provider_dashboard.TeamManagementScreen
+import com.electrohub.fixly.features.provider_dashboard.VerificationSubmissionScreen
 import com.electrohub.fixly.features.providers.ProviderDetailsScreen
 import com.electrohub.fixly.features.search.SearchServicesScreen
 import com.electrohub.fixly.features.splash.SplashScreen
@@ -169,10 +177,10 @@ fun FixlyApp() {
             }
 
             composable(Screen.Messages.route) {
-                // Messages list navigates to default chat
-                ChatScreen(
-                    providerId = "prov_1",
-                    onBackClick = { navController.popBackStack() }
+                ConversationsScreen(
+                    onNavigateToChat = { pId ->
+                        navController.navigate(Screen.Chat.createRoute(pId))
+                    }
                 )
             }
 
@@ -201,8 +209,10 @@ fun FixlyApp() {
 
             composable(Screen.Profile.route) {
                 ProfileScreen(
+                    onNavigateToEditProfile = { navController.navigate(Screen.EditProfile.route) },
                     onNavigateToWallet = { navController.navigate(Screen.Wallet.route) },
                     onNavigateToNotifications = { navController.navigate(Screen.Notifications.route) },
+                    onNavigateToVerificationReview = { navController.navigate(Screen.VerificationReview.route) },
                     onSwitchRole = {
                         currentRole = if (currentRole == UserRole.CUSTOMER) UserRole.PROVIDER else UserRole.CUSTOMER
                         val target = if (currentRole == UserRole.PROVIDER) Screen.ProviderDashboard.route else Screen.Home.route
@@ -218,13 +228,68 @@ fun FixlyApp() {
                 )
             }
 
+            composable(Screen.EditProfile.route) {
+                EditProfileScreen(
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
             composable(Screen.ProviderDashboard.route) {
                 ProviderDashboardScreen(
                     onNavigateToEarnings = { navController.navigate(Screen.Wallet.route) },
                     onNavigateToSchedule = { navController.navigate(Screen.Bookings.route) },
+                    onNavigateToServices = { navController.navigate(Screen.ServiceManagement.route) },
+                    onNavigateToAvailability = { navController.navigate(Screen.AvailabilitySchedule.route) },
+                    onNavigateToPortfolio = { navController.navigate(Screen.PortfolioManagement.route) },
+                    onNavigateToTeam = { navController.navigate(Screen.TeamManagement.route) },
+                    onNavigateToProfileSetup = { navController.navigate(Screen.ProviderProfileSetup.route) },
                     onNavigateToChat = { pId ->
                         navController.navigate(Screen.Chat.createRoute(pId))
                     }
+                )
+            }
+
+            composable(Screen.ServiceManagement.route) {
+                ServiceManagementScreen(
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(Screen.AvailabilitySchedule.route) {
+                AvailabilityScheduleScreen(
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(Screen.PortfolioManagement.route) {
+                PortfolioManagementScreen(
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(Screen.TeamManagement.route) {
+                TeamManagementScreen(
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(Screen.ProviderProfileSetup.route) {
+                ProviderProfileSetupScreen(
+                    onNavigateToVerificationSubmission = { navController.navigate(Screen.VerificationSubmission.route) },
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(Screen.VerificationSubmission.route) {
+                VerificationSubmissionScreen(
+                    onSubmissionComplete = { navController.popBackStack() },
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(Screen.VerificationReview.route) {
+                VerificationReviewScreen(
+                    onBackClick = { navController.popBackStack() }
                 )
             }
         }

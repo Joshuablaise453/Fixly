@@ -1,0 +1,41 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.role == 'ADMIN';
+    }
+
+    function isValidFileSize() {
+      return request.resource.size < 10 * 1024 * 1024; // Max 10MB
+    }
+
+    function isAllowedFileType() {
+      return request.resource.contentType.matches('image/.*') ||
+             request.resource.contentType.matches('application/pdf');
+    }
+
+    // Public Images (Profile pictures, Portfolio photos)
+    match /public_images/{userId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId) && isValidFileSize() && isAllowedFileType();
+    }
+
+    // RESTRICTED VERIFICATION DOCUMENTS VAULT
+    // Access restricted strictly to the provider owner and authorized admins/verification officers.
+    match /verification_docs/{providerId}/{fileName} {
+      allow read: if isOwner(providerId) || isAdmin();
+      allow write: if isOwner(providerId) && isValidFileSize() && isAllowedFileType();
+      allow delete: if isOwner(providerId) || isAdmin();
+    }
+  }
+}

@@ -41,8 +41,10 @@ import com.electrohub.fixly.ui.theme.SecondaryText
 
 @Composable
 fun ProfileScreen(
+    onNavigateToEditProfile: () -> Unit,
     onNavigateToWallet: () -> Unit,
     onNavigateToNotifications: () -> Unit,
+    onNavigateToVerificationReview: () -> Unit,
     onSwitchRole: () -> Unit,
     onLogoutClick: () -> Unit
 ) {
@@ -125,10 +127,11 @@ fun ProfileScreen(
             modifier = Modifier.padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            ProfileMenuItem("Edit Profile", FaIcons.User) { }
+            ProfileMenuItem("Edit Profile", FaIcons.User, onClick = onNavigateToEditProfile)
             ProfileMenuItem("My Addresses", FaIcons.MapMarker) { }
             ProfileMenuItem("Wallet & Payments", FaIcons.Wallet, onClick = onNavigateToWallet)
             ProfileMenuItem("Notifications", FaIcons.Bell, onClick = onNavigateToNotifications)
+            ProfileMenuItem("Verification Officer Review Desk", FaIcons.ShieldCheck, onClick = onNavigateToVerificationReview)
             ProfileMenuItem("Switch to Provider View", FaIcons.Dashboard, onClick = onSwitchRole)
             ProfileMenuItem("Help & Support", FaIcons.Headset) { }
             ProfileMenuItem("Settings", FaIcons.Wrench) { }

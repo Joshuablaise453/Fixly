@@ -1,0 +1,119 @@
+// ===============================================================
+// Assumed Data Model for Fixly (Phase 3)
+// ===============================================================
+//
+// Collection: users/{userId}
+// Fields:
+//   - id: string
+//   - fullName: string
+//   - email: string
+//   - phoneNumber: string
+//   - role: string ("CUSTOMER", "PROVIDER", "ADMIN")
+//   - isVerified: boolean
+//   - defaultAddress: string
+//
+// Collection: providerProfiles/{providerId}
+// Fields:
+//   - id: string
+//   - name: string
+//   - businessName: string
+//   - categoryId: string
+//   - categoryName: string
+//   - rating: number
+//   - reviewCount: number
+//   - isVerified: boolean (immutable by non-admin)
+//   - verificationStatus: string ("UNVERIFIED", "PENDING_REVIEW", "VERIFIED", "REJECTED")
+//   - phone: string
+//   - address: string
+//   - aboutText: string
+//
+// Collection: verificationSubmissions/{submissionId}
+// Fields:
+//   - submissionId: string
+//   - providerId: string
+//   - providerName: string
+//   - nationalIdNumber: string
+//   - businessRegNumber: string
+//   - documents: list
+//   - status: string ("PENDING_REVIEW", "VERIFIED", "REJECTED")
+//   - rejectionReason: string
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (request.auth.token.role == 'ADMIN' ||
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN');
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['fullName', 'email', 'phoneNumber', 'role']) &&
+             data.fullName is string && data.fullName.size() > 0 && data.fullName.size() < 100 &&
+             data.role in ['CUSTOMER', 'PROVIDER', 'ADMIN'];
+    }
+
+    function isValidProviderProfile(data) {
+      return data.keys().hasAll(['name', 'businessName', 'categoryId', 'phone', 'address']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.phone is string && data.phone.size() >= 10;
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Users Collection (PII protected)
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) &&
+                      (request.resource.data.role == 'CUSTOMER' || request.resource.data.role == 'PROVIDER' || isAdmin());
+      allow update: if isAuthenticated() && (
+                      (isOwner(userId) && request.resource.data.role == resource.data.role) || isAdmin()
+                    );
+    }
+
+    // Service Categories
+    match /serviceCategories/{categoryId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // Provider Profiles
+    match /providerProfiles/{providerId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (request.auth.uid == providerId || isAdmin()) &&
+                      isValidProviderProfile(request.resource.data) &&
+                      request.resource.data.isVerified == false;
+      allow update: if isAuthenticated() && (
+                      (request.auth.uid == providerId &&
+                       request.resource.data.isVerified == resource.data.isVerified &&
+                       request.resource.data.verificationStatus == resource.data.verificationStatus) ||
+                      isAdmin()
+                    );
+    }
+
+    // Verification Submissions (Restricted access)
+    match /verificationSubmissions/{submissionId} {
+      allow read: if isAuthenticated() &&
+                     (request.auth.uid == resource.data.providerId || isAdmin());
+      allow create: if isAuthenticated() &&
+                      request.auth.uid == request.resource.data.providerId &&
+                      request.resource.data.status == 'PENDING_REVIEW';
+      allow update: if isAdmin();
+    }
+  }
+}

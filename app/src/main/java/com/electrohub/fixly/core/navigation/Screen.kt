@@ -28,6 +28,13 @@ sealed class Screen(val route: String) {
     object HelpSupport : Screen("help_support")
     object Settings : Screen("settings")
     object ProviderDashboard : Screen("provider_dashboard")
+    object ProviderProfileSetup : Screen("provider_profile_setup")
+    object ServiceManagement : Screen("service_management")
+    object AvailabilitySchedule : Screen("availability_schedule")
+    object PortfolioManagement : Screen("portfolio_management")
+    object TeamManagement : Screen("team_management")
+    object VerificationSubmission : Screen("verification_submission")
+    object VerificationReview : Screen("verification_review")
     object ProviderEarnings : Screen("provider_earnings")
     object ProviderSchedule : Screen("provider_schedule")
 }

@@ -17,9 +17,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,8 +40,11 @@ import com.electrohub.fixly.core.ui.components.FixlyButton
 import com.electrohub.fixly.core.ui.components.FixlyCard
 import com.electrohub.fixly.core.ui.components.FixlyTextField
 import com.electrohub.fixly.data.model.Booking
+import com.electrohub.fixly.data.model.Quotation
+import com.electrohub.fixly.data.model.QuotationStatus
 import com.electrohub.fixly.data.repository.MockDataRepository
 import com.electrohub.fixly.ui.theme.DarkTeal
+import com.electrohub.fixly.ui.theme.ErrorRed
 import com.electrohub.fixly.ui.theme.FixlyWhite
 import com.electrohub.fixly.ui.theme.MainBackground
 import com.electrohub.fixly.ui.theme.PrimaryGreen
@@ -55,13 +61,17 @@ fun RequestQuotationScreen(
         MockDataRepository.providers.find { it.id == providerId } ?: MockDataRepository.providers.first()
     }
 
+    val timeSlots = remember { MockDataRepository.timeSlots }
+
+    var isCustomQuotation by remember { mutableStateOf(false) }
     var selectedServiceIndex by remember { mutableStateOf(0) }
+    var selectedSlotIndex by remember { mutableIntStateOf(0) }
     var notes by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("Plot 14 Kisementi, Kampala") }
     var dateString by remember { mutableStateOf("Mon, 26 May 2025") }
-    var timeString by remember { mutableStateOf("10:00 AM") }
 
     var isSubmitting by remember { mutableStateOf(false) }
+    var conflictErrorMessage by remember { mutableStateOf<String?>(null) }
 
     val selectedService = provider.services.getOrElse(selectedServiceIndex) {
         provider.services.firstOrNull() ?: com.electrohub.fixly.data.model.ServiceItem("s0", "General Service", "Standard inspection", provider.startingPriceUGX)
@@ -98,8 +108,8 @@ fun RequestQuotationScreen(
             Spacer(modifier = Modifier.width(12.dp))
 
             Text(
-                text = "Book Service",
-                fontSize = 20.sp,
+                text = if (isCustomQuotation) "Request Price Quotation" else "Book Appointment",
+                fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = PrimaryText
             )
@@ -111,6 +121,51 @@ fun RequestQuotationScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
         ) {
+            // Mode Toggle (Direct Booking vs Quotation Request)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(FixlyWhite, RoundedCornerShape(12.dp))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (!isCustomQuotation) PrimaryGreen else FixlyWhite)
+                        .clickable { isCustomQuotation = false }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Direct Booking",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (!isCustomQuotation) FixlyWhite else SecondaryText
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (isCustomQuotation) PrimaryGreen else FixlyWhite)
+                        .clickable { isCustomQuotation = true }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Custom Quotation",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isCustomQuotation) FixlyWhite else SecondaryText
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
             // Provider Info Card
             FixlyCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -149,21 +204,71 @@ fun RequestQuotationScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Service Selection
+            if (!isCustomQuotation) {
+                // Service Selection
+                Text(
+                    text = "Select Service Package",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PrimaryText
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    provider.services.forEachIndexed { idx, srv ->
+                        val isSelected = idx == selectedServiceIndex
+                        FixlyCard(
+                            onClick = { selectedServiceIndex = idx },
+                            backgroundColor = if (isSelected) Color(0xFFE6F3ED) else FixlyWhite
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(
+                                        text = srv.name,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = PrimaryText
+                                    )
+                                    Text(
+                                        text = srv.description,
+                                        fontSize = 12.sp,
+                                        color = SecondaryText
+                                    )
+                                }
+                                Text(
+                                    text = "UGX ${srv.priceUGX}",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = PrimaryGreen
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            // Scheduling Time Slot Picker
             Text(
-                text = "Select Service",
-                fontSize = 16.sp,
+                text = "Select Time Slot for $dateString",
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = PrimaryText
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                provider.services.forEachIndexed { idx, srv ->
-                    val isSelected = idx == selectedServiceIndex
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                timeSlots.forEachIndexed { slotIdx, slotName ->
+                    val isSelected = slotIdx == selectedSlotIndex
                     FixlyCard(
-                        onClick = { selectedServiceIndex = idx },
+                        onClick = { selectedSlotIndex = slotIdx },
                         backgroundColor = if (isSelected) Color(0xFFE6F3ED) else FixlyWhite
                     ) {
                         Row(
@@ -171,25 +276,29 @@ fun RequestQuotationScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                FaIcon(
+                                    icon = FaIcons.Clock,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = if (isSelected) PrimaryGreen else SecondaryText
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = srv.name,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    text = slotName,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = PrimaryText
                                 )
-                                Text(
-                                    text = srv.description,
-                                    fontSize = 12.sp,
-                                    color = SecondaryText
+                            }
+                            if (isSelected) {
+                                FaIcon(
+                                    icon = FaIcons.ShieldCheck,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = PrimaryGreen
                                 )
                             }
-                            Text(
-                                text = "UGX ${srv.priceUGX}",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = PrimaryGreen
-                            )
                         }
                     }
                 }
@@ -201,7 +310,7 @@ fun RequestQuotationScreen(
             FixlyTextField(
                 value = address,
                 onValueChange = { address = it },
-                label = "Service Location",
+                label = "Service Location in Kampala",
                 placeholder = "Address in Kampala",
                 leadingIcon = FaIcons.MapMarker
             )
@@ -212,31 +321,33 @@ fun RequestQuotationScreen(
             FixlyTextField(
                 value = notes,
                 onValueChange = { notes = it },
-                label = "Problem Description",
-                placeholder = "Describe the issue or requirements...",
+                label = if (isCustomQuotation) "Describe Work Requirements & Problem" else "Additional Notes (Optional)",
+                placeholder = "Describe the job requirements...",
                 singleLine = false
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Summary Card
-            FixlyCard(backgroundColor = DarkTeal) {
-                Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "Estimated Total:",
-                            fontSize = 15.sp,
-                            color = FixlyWhite
-                        )
-                        Text(
-                            text = "UGX ${selectedService.priceUGX}",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = FixlyWhite
-                        )
+            if (!isCustomQuotation) {
+                // Total Summary Card
+                FixlyCard(backgroundColor = DarkTeal) {
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Total Price:",
+                                fontSize = 15.sp,
+                                color = FixlyWhite
+                            )
+                            Text(
+                                text = "UGX ${selectedService.priceUGX}",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = FixlyWhite
+                            )
+                        }
                     }
                 }
             }
@@ -245,29 +356,83 @@ fun RequestQuotationScreen(
 
             // Submit Button
             FixlyButton(
-                text = "Submit Booking Request",
+                text = if (isCustomQuotation) "Submit Quotation Request" else "Confirm Booking & Schedule",
                 isLoading = isSubmitting,
                 onClick = {
                     isSubmitting = true
-                    val newBooking = Booking(
-                        id = "bk_${System.currentTimeMillis()}",
-                        providerId = provider.id,
-                        providerName = provider.name,
-                        categoryName = provider.categoryName,
-                        serviceTitle = selectedService.name,
-                        dateString = dateString,
-                        timeString = timeString,
-                        status = BookingStatus.Pending,
-                        address = address,
-                        amountUGX = selectedService.priceUGX,
-                        notes = notes
-                    )
-                    MockDataRepository.addBooking(newBooking)
-                    onBookingSubmitted()
+                    val timeSlotText = timeSlots.getOrElse(selectedSlotIndex) { "10:00 AM - 12:00 PM" }
+
+                    if (isCustomQuotation) {
+                        val quotation = Quotation(
+                            id = "quot_${System.currentTimeMillis()}",
+                            providerId = provider.id,
+                            providerName = provider.name,
+                            customerId = MockDataRepository.currentUser.id,
+                            customerName = MockDataRepository.currentUser.fullName,
+                            categoryName = provider.categoryName,
+                            problemDescription = notes.ifBlank { "Custom service quotation request" },
+                            preferredDate = dateString,
+                            preferredTimeSlot = timeSlotText,
+                            address = address,
+                            status = QuotationStatus.PENDING_PROVIDER_QUOTE
+                        )
+                        MockDataRepository.requestQuotation(quotation)
+                        isSubmitting = false
+                        onBookingSubmitted()
+                    } else {
+                        val newBooking = Booking(
+                            id = "bk_${System.currentTimeMillis()}",
+                            providerId = provider.id,
+                            providerName = provider.name,
+                            categoryName = provider.categoryName,
+                            serviceTitle = selectedService.name,
+                            dateString = dateString,
+                            timeString = timeSlotText,
+                            status = BookingStatus.Pending,
+                            address = address,
+                            amountUGX = selectedService.priceUGX,
+                            notes = notes
+                        )
+
+                        val result = MockDataRepository.createBookingWithConflictCheck(newBooking)
+                        isSubmitting = false
+                        if (result.isSuccess) {
+                            onBookingSubmitted()
+                        } else {
+                            conflictErrorMessage = result.exceptionOrNull()?.message ?: "Selected time slot is unavailable."
+                        }
+                    }
                 }
             )
 
             Spacer(modifier = Modifier.height(24.dp))
         }
+    }
+
+    // Scheduling Conflict Alert Dialog
+    if (conflictErrorMessage != null) {
+        AlertDialog(
+            onDismissRequest = { conflictErrorMessage = null },
+            title = {
+                Text(
+                    text = "Time Slot Unavailable",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ErrorRed
+                )
+            },
+            text = {
+                Text(
+                    text = conflictErrorMessage ?: "",
+                    fontSize = 13.sp,
+                    color = SecondaryText
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { conflictErrorMessage = null }) {
+                    Text("Select Another Slot", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
     }
 }

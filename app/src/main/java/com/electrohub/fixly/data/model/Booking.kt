@@ -13,5 +13,8 @@ data class Booking(
     val status: BookingStatus,
     val address: String,
     val amountUGX: Long,
-    val notes: String = ""
+    val notes: String = "",
+    val cancellationReason: String? = null,
+    val cancelledAt: String? = null,
+    val quotationId: String? = null
 )

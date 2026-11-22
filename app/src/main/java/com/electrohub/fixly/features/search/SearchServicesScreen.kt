@@ -2,6 +2,7 @@ package com.electrohub.fixly.features.search
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import com.electrohub.fixly.core.ui.components.FaIcon
 import com.electrohub.fixly.core.ui.components.FaIcons
 import com.electrohub.fixly.core.ui.components.FixlyTextField
 import com.electrohub.fixly.core.ui.components.bouncyClickable
+import com.electrohub.fixly.data.model.FilterOptions
 import com.electrohub.fixly.data.repository.MockDataRepository
 import com.electrohub.fixly.features.home.ProviderItemCard
 import com.electrohub.fixly.ui.theme.BorderColor
@@ -55,6 +57,8 @@ fun SearchServicesScreen(
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategoryId by remember { mutableStateOf(initialCategoryId ?: "all") }
+    var filterOptions by remember { mutableStateOf(FilterOptions(categoryId = selectedCategoryId)) }
+    var showFilterSheet by remember { mutableStateOf(false) }
 
     val allCategories = remember {
         listOf(
@@ -62,15 +66,9 @@ fun SearchServicesScreen(
         ) + MockDataRepository.categories
     }
 
-    val filteredProviders = remember(searchQuery, selectedCategoryId) {
-        MockDataRepository.providers.filter { provider ->
-            val matchesCategory = selectedCategoryId == "all" || provider.categoryId == selectedCategoryId
-            val matchesQuery = searchQuery.isBlank() ||
-                    provider.name.contains(searchQuery, ignoreCase = true) ||
-                    provider.categoryName.contains(searchQuery, ignoreCase = true) ||
-                    provider.aboutText.contains(searchQuery, ignoreCase = true)
-            matchesCategory && matchesQuery
-        }
+    val filteredProviders = remember(searchQuery, selectedCategoryId, filterOptions) {
+        val currentOptions = filterOptions.copy(categoryId = selectedCategoryId)
+        MockDataRepository.searchProviders(searchQuery, currentOptions)
     }
 
     Column(
@@ -86,41 +84,63 @@ fun SearchServicesScreen(
                 )
             )
     ) {
-        // Top Header
+        // Top Header with Filter Button
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .bouncyClickable { onBackClick() },
+                    shape = CircleShape,
+                    color = FixlyWhite,
+                    shadowElevation = 4.dp,
+                    border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.2f))
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        FaIcon(
+                            icon = FaIcons.ArrowLeft,
+                            contentDescription = "Back",
+                            modifier = Modifier.size(20.dp),
+                            tint = DarkTeal
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Text(
+                    text = "Discover Services",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = PrimaryText,
+                    letterSpacing = (-0.5).sp
+                )
+            }
+
+            // Filter Button
             Surface(
                 modifier = Modifier
-                    .size(40.dp)
-                    .bouncyClickable { onBackClick() },
-                shape = CircleShape,
-                color = FixlyWhite,
-                shadowElevation = 4.dp,
-                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.2f))
+                    .size(42.dp)
+                    .bouncyClickable { showFilterSheet = true },
+                shape = RoundedCornerShape(12.dp),
+                color = PrimaryGreen,
+                shadowElevation = 4.dp
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     FaIcon(
-                        icon = FaIcons.ArrowLeft,
-                        contentDescription = "Back",
+                        icon = FaIcons.Filter,
+                        contentDescription = "Filter",
                         modifier = Modifier.size(20.dp),
-                        tint = DarkTeal
+                        tint = FixlyWhite
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Text(
-                text = "Discover Services",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = PrimaryText,
-                letterSpacing = (-0.5).sp
-            )
         }
 
         // Search Input
@@ -167,28 +187,69 @@ fun SearchServicesScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Provider Count Summary
-        Text(
-            text = "${filteredProviders.size} providers available in Kampala",
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = SecondaryText,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
-        )
+        // Location & Results Summary
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "${filteredProviders.size} providers in ${filterOptions.selectedLocation.split(",")[0]}",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = SecondaryText
+            )
+
+            Text(
+                text = filterOptions.sortOption.displayName,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = PrimaryGreen,
+                modifier = Modifier.clickable { showFilterSheet = true }
+            )
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Provider Results List
-        LazyColumn(
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(filteredProviders) { provider ->
-                ProviderItemCard(
-                    provider = provider,
-                    onClick = { onNavigateToProviderDetails(provider.id) }
+        if (filteredProviders.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "No service providers found matching your criteria in ${filterOptions.selectedLocation}. Try adjusting your filters.",
+                    fontSize = 14.sp,
+                    color = SecondaryText,
+                    fontWeight = FontWeight.Medium
                 )
             }
+        } else {
+            // Provider Results List
+            LazyColumn(
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(filteredProviders) { provider ->
+                    ProviderItemCard(
+                        provider = provider,
+                        onClick = { onNavigateToProviderDetails(provider.id) }
+                    )
+                }
+            }
         }
+    }
+
+    if (showFilterSheet) {
+        FilterBottomSheet(
+            currentFilter = filterOptions,
+            onApplyFilter = { updated ->
+                filterOptions = updated
+            },
+            onDismiss = { showFilterSheet = false }
+        )
     }
 }
